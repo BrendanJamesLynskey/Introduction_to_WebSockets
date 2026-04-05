@@ -4,6 +4,8 @@ An interactive Reveal.js presentation covering WebSockets — from the HTTP Upgr
 
 ## ▶ [Open the Presentation](https://brendanjameslynskey.github.io/Introduction_to_WebSockets/)
 
+## 📄 [Markdown Version](presentation.md)
+
 ---
 
 ## Contents
