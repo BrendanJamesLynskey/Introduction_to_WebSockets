@@ -1,0 +1,1444 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Introduction to WebSockets</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;700&family=DM+Sans:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/reveal.js/4.6.1/reveal.min.css">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/reveal.js/4.6.1/theme/black.min.css">
+<style>
+  :root {
+    --amber:  #f5a623;
+    --green:  #4ecb8d;
+    --purple: #a78bfa;
+    --blue:   #60a5fa;
+    --red:    #f87171;
+    --bg:     #0a0a0f;
+    --bg2:    #10101a;
+    --bg3:    #181824;
+    --border: #2a2a3a;
+    --text:   #e8e8f0;
+    --muted:  #8888a8;
+  }
+  .reveal-viewport { background: var(--bg); }
+  .reveal .slides section { background: transparent; }
+  .reveal { font-family: 'DM Sans', sans-serif; color: var(--text); }
+  .reveal h1, .reveal h2, .reveal h3 { font-family: 'Playfair Display', serif; font-weight: 700; }
+  .reveal h1 { font-size: 1.6em; color: var(--amber); line-height: 1.1; }
+  .reveal h2 { font-size: 1.1em; color: var(--amber); margin-bottom: .2em; }
+  .reveal h3 { font-size: .78em; color: var(--green); margin-bottom: .15em; }
+  .reveal p  { font-size: .56em; line-height: 1.45; color: var(--text); }
+  .reveal li { font-size: .54em; line-height: 1.45; margin-bottom: .1em; }
+  .reveal code { font-family: 'JetBrains Mono', monospace; font-size: .72em; }
+  .reveal pre  { box-shadow: none; background: var(--bg3); border: 1px solid var(--border); border-radius: 6px; padding: .3em .5em; margin: .25em 0; }
+  .reveal pre code { font-size: .52em; line-height: 1.35; background: transparent; color: #cdd6f4; }
+  .slide-hdr { display: flex; align-items: center; gap: .4em; border-bottom: 1px solid var(--border); padding-bottom: .2em; margin-bottom: .3em; }
+  .slide-hdr .tag { font-family: 'JetBrains Mono', monospace; font-size: .42em; font-weight: 500; color: var(--bg); background: var(--amber); padding: .1em .4em; border-radius: 3px; letter-spacing: .04em; }
+  .slide-hdr h2 { margin: 0; font-size: .95em; }
+  .cols { display: grid; gap: .5em; }
+  .cols-2 { grid-template-columns: 1fr 1fr; }
+  .cols-3 { grid-template-columns: 1fr 1fr 1fr; }
+  .cols-6040 { grid-template-columns: 6fr 4fr; }
+  .cols-4060 { grid-template-columns: 4fr 6fr; }
+  .card { background: var(--bg2); border: 1px solid var(--border); border-radius: 6px; padding: .35em .6em; }
+  .card.amber { border-left: 3px solid var(--amber); }
+  .card.green { border-left: 3px solid var(--green); }
+  .card.purple{ border-left: 3px solid var(--purple); }
+  .card.blue  { border-left: 3px solid var(--blue); }
+  .card.red   { border-left: 3px solid var(--red); }
+  .card h3 { font-size: .64em; margin: 0 0 .12em; }
+  .card p  { font-size: .52em; margin: 0; color: #b8b8d0; }
+  .card ul { margin: 0; padding-left: 1em; }
+  .card li { font-size: .52em; color: #b8b8d0; margin-bottom: .02em; }
+  .reveal table { width: 100%; border-collapse: collapse; font-size: .5em; }
+  .reveal table th { background: var(--bg3); color: var(--amber); font-weight: 600; padding: .2em .4em; border: 1px solid var(--border); text-align: left; }
+  .reveal table td { padding: .18em .4em; border: 1px solid var(--border); color: #ccc; }
+  .reveal table tr:nth-child(even) td { background: #0e0e18; }
+  .a  { color: var(--amber); font-weight: 600; }
+  .g  { color: var(--green); font-weight: 600; }
+  .p  { color: var(--purple); font-weight: 600; }
+  .b  { color: var(--blue); font-weight: 600; }
+  .r  { color: var(--red); font-weight: 600; }
+  .mono { font-family: 'JetBrains Mono', monospace; }
+  svg.diagram { display: block; margin: 0 auto; overflow: visible; }
+  .pill { display: inline-block; font-family: 'JetBrains Mono', monospace; font-size: .44em; padding: .08em .4em; border-radius: 99px; border: 1px solid; margin: 0 .08em; }
+  .pill.amber { color: var(--amber); border-color: var(--amber); }
+  .pill.green { color: var(--green); border-color: var(--green); }
+  .pill.purple{ color: var(--purple); border-color: var(--purple); }
+  .pill.blue  { color: var(--blue); border-color: var(--blue); }
+  .reveal .slide-footer { display: none; }
+  .title-slide h1 { font-size: 1.8em; }
+  .title-slide .subtitle { font-size: .7em; color: var(--green); font-family: 'DM Sans', sans-serif; font-weight: 300; letter-spacing: .04em; margin: .3em 0 .6em; }
+  .title-slide .meta { font-size: .48em; color: var(--muted); font-family: 'JetBrains Mono', monospace; }
+  .reveal ul, .reveal ol { margin: .15em 0 .15em 1em; }
+  .reveal .slides > section { display: flex !important; flex-direction: column !important; overflow-y: auto !important; align-items: stretch !important; justify-content: flex-start !important; }
+</style>
+</head>
+<body>
+<div class="reveal">
+<div class="slides">
+
+<!-- ============================================================ -->
+<!-- SLIDE 01 — Title -->
+<!-- ============================================================ -->
+<section class="title-slide" data-background-color="#0a0a0f">
+  <div style="text-align:left; max-width:820px; margin:0 auto; padding: 1em 0;">
+    <div style="font-family:'JetBrains Mono',monospace; font-size:.5em; color:var(--muted); margin-bottom:.4em; letter-spacing:.1em;">
+      TECHNICAL PRESENTATION
+    </div>
+    <h1>Introduction to<br>WebSockets</h1>
+    <div class="subtitle">Full-Duplex Real-Time Communication for the Web</div>
+    <div style="width:60px; height:3px; background:var(--amber); margin-bottom:1.4em;"></div>
+    <div class="meta">RFC 6455 &middot; ws:// &middot; wss:// &middot; frames &middot; Socket.IO &middot; scaling</div>
+  </div>
+</section>
+
+<!-- ============================================================ -->
+<!-- SLIDE 02 — Agenda -->
+<!-- ============================================================ -->
+<section>
+  <div class="slide-hdr"><span class="tag">02</span><h2>Agenda</h2></div>
+  <div class="cols cols-2">
+    <div class="card amber">
+      <h3>Foundations</h3>
+      <ul>
+        <li>The problem with HTTP polling</li>
+        <li>What WebSockets are (RFC 6455)</li>
+        <li>HTTP vs WebSockets comparison</li>
+        <li>The upgrade handshake</li>
+        <li>Frame protocol internals</li>
+      </ul>
+    </div>
+    <div class="card green">
+      <h3>Protocol Deep-Dive</h3>
+      <ul>
+        <li>Browser API &mdash; events &amp; methods</li>
+        <li>Binary data (Blob, ArrayBuffer)</li>
+        <li>Node.js <code>ws</code> library</li>
+        <li>Socket.IO abstraction layer</li>
+      </ul>
+    </div>
+    <div class="card purple">
+      <h3>Building Robust Apps</h3>
+      <ul>
+        <li>Authentication strategies</li>
+        <li>Heartbeats &amp; reconnection</li>
+        <li>Error handling &amp; close codes</li>
+        <li>Testing approaches</li>
+      </ul>
+    </div>
+    <div class="card blue">
+      <h3>Production &amp; Scale</h3>
+      <ul>
+        <li>Scaling horizontally</li>
+        <li>Load balancing &amp; Nginx config</li>
+        <li>Security hardening (wss://)</li>
+        <li>Alternatives: SSE, WebTransport</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================ -->
+<!-- SLIDE 03 — The Problem -->
+<!-- ============================================================ -->
+<section>
+  <div class="slide-hdr"><span class="tag">03</span><h2>The Problem &mdash; Why HTTP Polling Falls Short</h2></div>
+  <div class="cols cols-6040">
+    <div>
+      <svg class="diagram" viewBox="0 0 440 300" width="440" height="300">
+        <defs>
+          <marker id="arr3" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto"><path d="M0,0 L8,3 L0,6" fill="var(--amber)"/></marker>
+          <marker id="arr3b" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto"><path d="M0,0 L8,3 L0,6" fill="var(--muted)"/></marker>
+        </defs>
+        <text x="60" y="18" fill="var(--amber)" font-family="JetBrains Mono" font-size="12" text-anchor="middle">Client</text>
+        <text x="360" y="18" fill="var(--green)" font-family="JetBrains Mono" font-size="12" text-anchor="middle">Server</text>
+        <line x1="60" y1="26" x2="60" y2="290" stroke="var(--amber)" stroke-width="2"/>
+        <line x1="360" y1="26" x2="360" y2="290" stroke="var(--green)" stroke-width="2"/>
+        <!-- Poll 1 -->
+        <line x1="62" y1="45" x2="358" y2="55" stroke="var(--amber)" stroke-width="1.5" marker-end="url(#arr3)"/>
+        <text x="200" y="42" fill="var(--muted)" font-family="JetBrains Mono" font-size="9" text-anchor="middle">GET /updates</text>
+        <line x1="358" y1="65" x2="62" y2="75" stroke="var(--muted)" stroke-width="1.5" marker-end="url(#arr3b)"/>
+        <text x="200" y="88" fill="var(--muted)" font-family="JetBrains Mono" font-size="9" text-anchor="middle">204 No Content</text>
+        <!-- Poll 2 -->
+        <line x1="62" y1="110" x2="358" y2="120" stroke="var(--amber)" stroke-width="1.5" marker-end="url(#arr3)"/>
+        <text x="200" y="107" fill="var(--muted)" font-family="JetBrains Mono" font-size="9" text-anchor="middle">GET /updates</text>
+        <line x1="358" y1="130" x2="62" y2="140" stroke="var(--muted)" stroke-width="1.5" marker-end="url(#arr3b)"/>
+        <text x="200" y="153" fill="var(--muted)" font-family="JetBrains Mono" font-size="9" text-anchor="middle">204 No Content</text>
+        <!-- Poll 3 with data -->
+        <line x1="62" y1="175" x2="358" y2="185" stroke="var(--amber)" stroke-width="1.5" marker-end="url(#arr3)"/>
+        <text x="200" y="172" fill="var(--muted)" font-family="JetBrains Mono" font-size="9" text-anchor="middle">GET /updates</text>
+        <line x1="358" y1="195" x2="62" y2="205" stroke="var(--green)" stroke-width="1.5" marker-end="url(#arr3b)"/>
+        <text x="200" y="218" fill="var(--green)" font-family="JetBrains Mono" font-size="9" text-anchor="middle">200 + data (finally!)</text>
+        <!-- Waste zone -->
+        <rect x="70" y="38" width="280" height="128" rx="4" fill="var(--red)" fill-opacity="0.08" stroke="var(--red)" stroke-dasharray="4,3" stroke-width="1"/>
+        <text x="210" y="260" fill="var(--red)" font-family="DM Sans" font-size="11" text-anchor="middle">Wasted bandwidth &amp; latency</text>
+      </svg>
+    </div>
+    <div>
+      <div class="card red" style="margin-bottom:.4em;">
+        <h3>Short Polling Problems</h3>
+        <ul>
+          <li>Constant HTTP overhead (headers, TCP handshake)</li>
+          <li>Latency = poll interval / 2 on average</li>
+          <li>Wasted requests when no new data</li>
+          <li>Server load scales with clients &times; poll rate</li>
+        </ul>
+      </div>
+      <div class="card amber" style="margin-bottom:.4em;">
+        <h3>Long Polling Limitations</h3>
+        <ul>
+          <li>Held connections consume server threads</li>
+          <li>Timeout &amp; reconnect overhead</li>
+          <li>Still half-duplex &mdash; one direction at a time</li>
+          <li>Load balancers struggle with held connections</li>
+        </ul>
+      </div>
+      <div class="card green">
+        <h3>Real-Time Demands</h3>
+        <ul>
+          <li>Chat, gaming, live dashboards, collaboration</li>
+          <li>Sub-100ms latency expectations</li>
+          <li>Bidirectional data flow required</li>
+          <li>Thousands of concurrent connections</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================ -->
+<!-- SLIDE 04 — What Are WebSockets? -->
+<!-- ============================================================ -->
+<section>
+  <div class="slide-hdr"><span class="tag">04</span><h2>What Are WebSockets?</h2></div>
+  <div class="cols cols-6040">
+    <div>
+      <div class="card amber" style="margin-bottom:.4em;">
+        <h3>RFC 6455 Definition</h3>
+        <p>A protocol providing <span class="a">full-duplex</span> communication channels over a <span class="g">single TCP connection</span>. Designed to work over HTTP ports 80 and 443, and to support HTTP proxies and intermediaries.</p>
+      </div>
+      <div class="card green" style="margin-bottom:.4em;">
+        <h3>Key Characteristics</h3>
+        <ul>
+          <li><span class="a">Persistent connection</span> &mdash; no repeated handshakes</li>
+          <li><span class="g">Full-duplex</span> &mdash; send and receive simultaneously</li>
+          <li><span class="b">Low overhead</span> &mdash; 2-14 byte frame header vs ~800 byte HTTP headers</li>
+          <li><span class="p">Text &amp; binary</span> &mdash; supports both data types natively</li>
+          <li><span class="a">Event-driven</span> &mdash; push model, no polling needed</li>
+        </ul>
+      </div>
+      <div class="card purple">
+        <h3>URI Schemes</h3>
+        <ul>
+          <li><code class="a">ws://</code> &mdash; unencrypted (port 80)</li>
+          <li><code class="g">wss://</code> &mdash; TLS encrypted (port 443)</li>
+        </ul>
+      </div>
+    </div>
+    <div>
+      <svg class="diagram" viewBox="0 0 300 340" width="300" height="340">
+        <defs>
+          <marker id="arr4" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto"><path d="M0,0 L8,3 L0,6" fill="var(--amber)"/></marker>
+          <marker id="arr4g" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto"><path d="M0,0 L8,3 L0,6" fill="var(--green)"/></marker>
+        </defs>
+        <rect x="20" y="10" width="100" height="30" rx="4" fill="var(--bg2)" stroke="var(--amber)"/>
+        <text x="70" y="30" fill="var(--amber)" font-family="JetBrains Mono" font-size="11" text-anchor="middle">Client</text>
+        <rect x="180" y="10" width="100" height="30" rx="4" fill="var(--bg2)" stroke="var(--green)"/>
+        <text x="230" y="30" fill="var(--green)" font-family="JetBrains Mono" font-size="11" text-anchor="middle">Server</text>
+        <line x1="70" y1="42" x2="70" y2="330" stroke="var(--amber)" stroke-width="1.5" stroke-dasharray="4,3"/>
+        <line x1="230" y1="42" x2="230" y2="330" stroke="var(--green)" stroke-width="1.5" stroke-dasharray="4,3"/>
+        <!-- Handshake -->
+        <line x1="72" y1="60" x2="228" y2="70" stroke="var(--amber)" stroke-width="1.5" marker-end="url(#arr4)"/>
+        <text x="150" y="56" fill="var(--muted)" font-family="JetBrains Mono" font-size="8" text-anchor="middle">HTTP Upgrade</text>
+        <line x1="228" y1="80" x2="72" y2="90" stroke="var(--green)" stroke-width="1.5" marker-end="url(#arr4g)"/>
+        <text x="150" y="102" fill="var(--muted)" font-family="JetBrains Mono" font-size="8" text-anchor="middle">101 Switching</text>
+        <!-- Persistent -->
+        <rect x="62" y="115" width="176" height="190" rx="4" fill="var(--green)" fill-opacity="0.06" stroke="var(--green)" stroke-dasharray="4,3"/>
+        <text x="150" y="130" fill="var(--green)" font-family="JetBrains Mono" font-size="9" text-anchor="middle">Persistent Connection</text>
+        <!-- Bidirectional messages -->
+        <line x1="72" y1="148" x2="228" y2="153" stroke="var(--amber)" stroke-width="1" marker-end="url(#arr4)"/>
+        <text x="150" y="144" fill="var(--amber)" font-family="JetBrains Mono" font-size="7" text-anchor="middle">message</text>
+        <line x1="228" y1="170" x2="72" y2="175" stroke="var(--green)" stroke-width="1" marker-end="url(#arr4g)"/>
+        <text x="150" y="187" fill="var(--green)" font-family="JetBrains Mono" font-size="7" text-anchor="middle">message</text>
+        <line x1="228" y1="200" x2="72" y2="205" stroke="var(--green)" stroke-width="1" marker-end="url(#arr4g)"/>
+        <text x="150" y="217" fill="var(--green)" font-family="JetBrains Mono" font-size="7" text-anchor="middle">server push</text>
+        <line x1="72" y1="230" x2="228" y2="235" stroke="var(--amber)" stroke-width="1" marker-end="url(#arr4)"/>
+        <text x="150" y="227" fill="var(--amber)" font-family="JetBrains Mono" font-size="7" text-anchor="middle">message</text>
+        <line x1="228" y1="255" x2="72" y2="260" stroke="var(--green)" stroke-width="1" marker-end="url(#arr4g)"/>
+        <text x="150" y="272" fill="var(--green)" font-family="JetBrains Mono" font-size="7" text-anchor="middle">message</text>
+        <!-- Close -->
+        <line x1="72" y1="315" x2="228" y2="320" stroke="var(--red)" stroke-width="1.5"/>
+        <text x="150" y="312" fill="var(--red)" font-family="JetBrains Mono" font-size="8" text-anchor="middle">close frame</text>
+      </svg>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================ -->
+<!-- SLIDE 05 — HTTP vs WebSockets -->
+<!-- ============================================================ -->
+<section>
+  <div class="slide-hdr"><span class="tag">05</span><h2>HTTP vs WebSockets</h2></div>
+  <table>
+    <thead>
+      <tr><th>Aspect</th><th>HTTP/1.1</th><th>WebSocket</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><span class="a">Communication</span></td><td>Request-response (half-duplex)</td><td>Full-duplex, bidirectional</td></tr>
+      <tr><td><span class="a">Connection</span></td><td>New connection per request (or keep-alive)</td><td>Single persistent TCP connection</td></tr>
+      <tr><td><span class="a">Header Overhead</span></td><td>~800 bytes per request/response</td><td>2&ndash;14 bytes per frame</td></tr>
+      <tr><td><span class="a">Latency</span></td><td>TCP + TLS handshake + request time</td><td>Near-zero after initial handshake</td></tr>
+      <tr><td><span class="a">Server Push</span></td><td>Not natively (requires polling/SSE)</td><td>Native &mdash; server pushes any time</td></tr>
+      <tr><td><span class="a">Data Format</span></td><td>Text (body can be binary)</td><td>Text frames + binary frames</td></tr>
+      <tr><td><span class="a">Caching</span></td><td>Built-in (ETags, Cache-Control)</td><td>No caching (real-time stream)</td></tr>
+      <tr><td><span class="a">Proxies</span></td><td>Universally supported</td><td>Some proxies require configuration</td></tr>
+      <tr><td><span class="a">Statelessness</span></td><td>Stateless by design</td><td>Stateful connection</td></tr>
+    </tbody>
+  </table>
+  <div class="cols cols-2" style="margin-top:.3em;">
+    <div class="card green">
+      <h3>Use WebSockets When</h3>
+      <ul>
+        <li>Real-time chat, gaming, collaboration</li>
+        <li>Live data feeds (stocks, sports, IoT)</li>
+        <li>High-frequency bidirectional messaging</li>
+      </ul>
+    </div>
+    <div class="card amber">
+      <h3>Use HTTP When</h3>
+      <ul>
+        <li>CRUD operations, REST APIs</li>
+        <li>Cacheable content delivery</li>
+        <li>Infrequent, request-driven interactions</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================ -->
+<!-- SLIDE 06 — The WebSocket Handshake -->
+<!-- ============================================================ -->
+<section>
+  <div class="slide-hdr"><span class="tag">06</span><h2>The WebSocket Handshake</h2></div>
+  <p>The connection begins as a standard HTTP/1.1 request with an <span class="a">Upgrade</span> header. The server responds with <span class="g">101 Switching Protocols</span>.</p>
+  <div class="cols cols-2">
+    <div>
+      <h3>Client Request</h3>
+      <pre><code class="language-http">GET /chat HTTP/1.1
+Host: server.example.com
+Upgrade: websocket
+Connection: Upgrade
+Sec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==
+Sec-WebSocket-Version: 13
+Sec-WebSocket-Protocol: chat, superchat
+Sec-WebSocket-Extensions: permessage-deflate
+Origin: http://example.com</code></pre>
+    </div>
+    <div>
+      <h3>Server Response</h3>
+      <pre><code class="language-http">HTTP/1.1 101 Switching Protocols
+Upgrade: websocket
+Connection: Upgrade
+Sec-WebSocket-Accept: s3pPLMBiTxaQ9kYGzzhZRbK+xOo=
+Sec-WebSocket-Protocol: chat</code></pre>
+    </div>
+  </div>
+  <div class="cols cols-3" style="margin-top:.3em;">
+    <div class="card amber">
+      <h3>Sec-WebSocket-Key</h3>
+      <p>Random 16-byte base64 value. Server concatenates with GUID <code>258EAFA5-E914-47DA-95CA-C5AB0DC85B11</code>, SHA-1 hashes, and base64 encodes the result.</p>
+    </div>
+    <div class="card green">
+      <h3>Sec-WebSocket-Accept</h3>
+      <p>Proves the server understands WebSocket. Computed as <code>base64(SHA1(key + GUID))</code>. Prevents cross-protocol attacks.</p>
+    </div>
+    <div class="card purple">
+      <h3>Subprotocols</h3>
+      <p>Client proposes one or more subprotocols (e.g., <code>graphql-ws</code>, <code>mqtt</code>). Server selects one. Defines the message format on the connection.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================ -->
+<!-- SLIDE 07 — Frame Protocol -->
+<!-- ============================================================ -->
+<section>
+  <div class="slide-hdr"><span class="tag">07</span><h2>Frame Protocol</h2></div>
+  <svg class="diagram" viewBox="0 0 700 110" width="700" height="110">
+    <rect x="0" y="10" width="20" height="40" rx="2" fill="var(--amber)" fill-opacity="0.3" stroke="var(--amber)"/>
+    <text x="10" y="34" fill="var(--amber)" font-family="JetBrains Mono" font-size="7" text-anchor="middle">FIN</text>
+    <text x="10" y="62" fill="var(--muted)" font-family="JetBrains Mono" font-size="6" text-anchor="middle">1 bit</text>
+    <rect x="22" y="10" width="40" height="40" rx="2" fill="var(--muted)" fill-opacity="0.15" stroke="var(--muted)"/>
+    <text x="42" y="34" fill="var(--muted)" font-family="JetBrains Mono" font-size="7" text-anchor="middle">RSV1-3</text>
+    <text x="42" y="62" fill="var(--muted)" font-family="JetBrains Mono" font-size="6" text-anchor="middle">3 bits</text>
+    <rect x="64" y="10" width="56" height="40" rx="2" fill="var(--green)" fill-opacity="0.3" stroke="var(--green)"/>
+    <text x="92" y="34" fill="var(--green)" font-family="JetBrains Mono" font-size="7" text-anchor="middle">Opcode</text>
+    <text x="92" y="62" fill="var(--muted)" font-family="JetBrains Mono" font-size="6" text-anchor="middle">4 bits</text>
+    <rect x="122" y="10" width="24" height="40" rx="2" fill="var(--purple)" fill-opacity="0.3" stroke="var(--purple)"/>
+    <text x="134" y="34" fill="var(--purple)" font-family="JetBrains Mono" font-size="7" text-anchor="middle">MASK</text>
+    <text x="134" y="62" fill="var(--muted)" font-family="JetBrains Mono" font-size="6" text-anchor="middle">1 bit</text>
+    <rect x="148" y="10" width="72" height="40" rx="2" fill="var(--blue)" fill-opacity="0.3" stroke="var(--blue)"/>
+    <text x="184" y="30" fill="var(--blue)" font-family="JetBrains Mono" font-size="7" text-anchor="middle">Payload</text>
+    <text x="184" y="42" fill="var(--blue)" font-family="JetBrains Mono" font-size="7" text-anchor="middle">Length</text>
+    <text x="184" y="62" fill="var(--muted)" font-family="JetBrains Mono" font-size="6" text-anchor="middle">7(+16/64) bits</text>
+    <rect x="222" y="10" width="72" height="40" rx="2" fill="var(--purple)" fill-opacity="0.15" stroke="var(--purple)" stroke-dasharray="3,2"/>
+    <text x="258" y="30" fill="var(--purple)" font-family="JetBrains Mono" font-size="7" text-anchor="middle">Masking</text>
+    <text x="258" y="42" fill="var(--purple)" font-family="JetBrains Mono" font-size="7" text-anchor="middle">Key</text>
+    <text x="258" y="62" fill="var(--muted)" font-family="JetBrains Mono" font-size="6" text-anchor="middle">0 or 4 bytes</text>
+    <rect x="296" y="10" width="220" height="40" rx="2" fill="var(--amber)" fill-opacity="0.15" stroke="var(--amber)"/>
+    <text x="406" y="34" fill="var(--amber)" font-family="JetBrains Mono" font-size="7" text-anchor="middle">Payload Data (XOR-masked if MASK=1)</text>
+    <text x="406" y="62" fill="var(--muted)" font-family="JetBrains Mono" font-size="6" text-anchor="middle">variable length</text>
+  </svg>
+  <div class="cols cols-3" style="margin-top:.2em;">
+    <div class="card green">
+      <h3>Opcodes</h3>
+      <ul>
+        <li><code>0x0</code> &mdash; Continuation frame</li>
+        <li><code>0x1</code> &mdash; Text frame (UTF-8)</li>
+        <li><code>0x2</code> &mdash; Binary frame</li>
+        <li><code>0x8</code> &mdash; Connection close</li>
+        <li><code>0x9</code> &mdash; Ping</li>
+        <li><code>0xA</code> &mdash; Pong</li>
+      </ul>
+    </div>
+    <div class="card purple">
+      <h3>Masking</h3>
+      <ul>
+        <li>Client &rarr; server frames <span class="r">MUST</span> be masked</li>
+        <li>Server &rarr; client frames must <span class="g">NOT</span> be masked</li>
+        <li>4-byte XOR key prevents cache-poisoning attacks on proxies</li>
+        <li><code>payload[i] ^= mask[i % 4]</code></li>
+      </ul>
+    </div>
+    <div class="card blue">
+      <h3>Payload Length Encoding</h3>
+      <ul>
+        <li><span class="a">0&ndash;125</span>: 7-bit length field</li>
+        <li><span class="a">126</span>: next 2 bytes are length (up to 64 KB)</li>
+        <li><span class="a">127</span>: next 8 bytes are length (up to 2<sup>63</sup>)</li>
+        <li>Minimum frame overhead: <span class="g">2 bytes</span></li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================ -->
+<!-- SLIDE 08 — Browser API -->
+<!-- ============================================================ -->
+<section>
+  <div class="slide-hdr"><span class="tag">08</span><h2>Browser API</h2></div>
+  <div class="cols cols-6040">
+    <div>
+      <pre><code class="language-javascript">// Create connection
+const ws = new WebSocket('wss://api.example.com/chat');
+
+// Connection opened
+ws.addEventListener('open', (event) => {
+  console.log('Connected!');
+  ws.send(JSON.stringify({ type: 'join', room: 'general' }));
+});
+
+// Listen for messages
+ws.addEventListener('message', (event) => {
+  const data = JSON.parse(event.data);
+  console.log('Received:', data);
+});
+
+// Handle errors
+ws.addEventListener('error', (event) => {
+  console.error('WebSocket error:', event);
+});
+
+// Connection closed
+ws.addEventListener('close', (event) => {
+  console.log(`Closed: ${event.code} ${event.reason}`);
+  if (!event.wasClean) {
+    console.log('Connection lost, reconnecting...');
+  }
+});
+
+// Send data
+ws.send('Hello, server!');
+ws.send(new Blob(['binary data']));
+
+// Close gracefully
+ws.close(1000, 'Done');</code></pre>
+    </div>
+    <div>
+      <div class="card amber" style="margin-bottom:.35em;">
+        <h3>readyState Property</h3>
+        <ul>
+          <li><code>0</code> &mdash; <span class="a">CONNECTING</span></li>
+          <li><code>1</code> &mdash; <span class="g">OPEN</span></li>
+          <li><code>2</code> &mdash; <span class="p">CLOSING</span></li>
+          <li><code>3</code> &mdash; <span class="r">CLOSED</span></li>
+        </ul>
+      </div>
+      <div class="card green" style="margin-bottom:.35em;">
+        <h3>Key Properties</h3>
+        <ul>
+          <li><code>ws.url</code> &mdash; resolved URL</li>
+          <li><code>ws.protocol</code> &mdash; selected subprotocol</li>
+          <li><code>ws.bufferedAmount</code> &mdash; bytes queued</li>
+          <li><code>ws.binaryType</code> &mdash; <code>'blob'</code> or <code>'arraybuffer'</code></li>
+          <li><code>ws.extensions</code> &mdash; negotiated extensions</li>
+        </ul>
+      </div>
+      <div class="card purple">
+        <h3>Event Summary</h3>
+        <table>
+          <tr><th>Event</th><th>When</th></tr>
+          <tr><td><code>open</code></td><td>Connection established</td></tr>
+          <tr><td><code>message</code></td><td>Data received</td></tr>
+          <tr><td><code>error</code></td><td>Error occurred</td></tr>
+          <tr><td><code>close</code></td><td>Connection closed</td></tr>
+        </table>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================ -->
+<!-- SLIDE 09 — Binary Data -->
+<!-- ============================================================ -->
+<section>
+  <div class="slide-hdr"><span class="tag">09</span><h2>Binary Data</h2></div>
+  <p>WebSockets natively support binary frames alongside text. Set <code class="a">ws.binaryType</code> to control how incoming binary data is delivered.</p>
+  <div class="cols cols-2">
+    <div>
+      <h3>Sending Binary Data</h3>
+      <pre><code class="language-javascript">// ArrayBuffer
+const buffer = new ArrayBuffer(8);
+const view = new DataView(buffer);
+view.setFloat64(0, Math.PI);
+ws.send(buffer);
+
+// Typed Array
+const pixels = new Uint8Array([255, 0, 128, 255]);
+ws.send(pixels.buffer);
+
+// Blob
+const blob = new Blob(['Hello'], { type: 'text/plain' });
+ws.send(blob);
+
+// File from input
+fileInput.onchange = (e) => {
+  const file = e.target.files[0];
+  ws.send(file); // sends as binary
+};</code></pre>
+    </div>
+    <div>
+      <h3>Receiving Binary Data</h3>
+      <pre><code class="language-javascript">// Set binary type
+ws.binaryType = 'arraybuffer'; // or 'blob'
+
+ws.onmessage = (event) => {
+  if (event.data instanceof ArrayBuffer) {
+    const view = new DataView(event.data);
+    const value = view.getFloat64(0);
+    console.log('Received float:', value);
+  }
+};
+
+// Blob approach (for large files)
+ws.binaryType = 'blob';
+ws.onmessage = async (event) => {
+  if (event.data instanceof Blob) {
+    const arrayBuf = await event.data.arrayBuffer();
+    const bytes = new Uint8Array(arrayBuf);
+    renderImage(bytes);
+  }
+};</code></pre>
+    </div>
+  </div>
+  <div class="cols cols-3" style="margin-top:.25em;">
+    <div class="card amber">
+      <h3>ArrayBuffer</h3>
+      <p>Fixed-length raw binary buffer. Best for structured data with known layout. Zero-copy transfer.</p>
+    </div>
+    <div class="card green">
+      <h3>Blob</h3>
+      <p>Immutable raw data. Better for large files &mdash; can be streamed from disk. Use <code>URL.createObjectURL()</code> for display.</p>
+    </div>
+    <div class="card purple">
+      <h3>Typed Arrays</h3>
+      <p><code>Uint8Array</code>, <code>Float32Array</code>, <code>Int16Array</code>, etc. Provide views into an ArrayBuffer with typed access.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================ -->
+<!-- SLIDE 10 — Node.js ws Library -->
+<!-- ============================================================ -->
+<section>
+  <div class="slide-hdr"><span class="tag">10</span><h2>Node.js ws Library</h2></div>
+  <div class="cols cols-2">
+    <div>
+      <h3>Basic Server</h3>
+      <pre><code class="language-javascript">import { WebSocketServer } from 'ws';
+
+const wss = new WebSocketServer({ port: 8080 });
+
+wss.on('connection', (ws, req) => {
+  const ip = req.socket.remoteAddress;
+  console.log(`Client connected from ${ip}`);
+
+  ws.on('message', (data, isBinary) => {
+    const msg = isBinary ? data : data.toString();
+    console.log('Received:', msg);
+
+    // Echo to all clients
+    wss.clients.forEach((client) => {
+      if (client.readyState === WebSocket.OPEN) {
+        client.send(msg);
+      }
+    });
+  });
+
+  ws.on('close', (code, reason) => {
+    console.log(`Disconnected: ${code}`);
+  });
+
+  ws.send('Welcome to the server!');
+});</code></pre>
+    </div>
+    <div>
+      <h3>With Express / HTTP Server</h3>
+      <pre><code class="language-javascript">import express from 'express';
+import { createServer } from 'http';
+import { WebSocketServer } from 'ws';
+
+const app = express();
+const server = createServer(app);
+const wss = new WebSocketServer({ server });
+
+// REST endpoints
+app.get('/api/status', (req, res) => {
+  res.json({
+    clients: wss.clients.size,
+    uptime: process.uptime()
+  });
+});
+
+// WebSocket connections
+wss.on('connection', (ws) => {
+  ws.isAlive = true;
+  ws.on('pong', () => { ws.isAlive = true; });
+  ws.on('message', (msg) => {
+    ws.send(`Echo: ${msg}`);
+  });
+});
+
+server.listen(3000, () => {
+  console.log('HTTP + WS on :3000');
+});</code></pre>
+    </div>
+  </div>
+  <div class="cols cols-3" style="margin-top:.2em;">
+    <div class="card amber">
+      <h3>Install</h3>
+      <p><code>npm install ws</code> &mdash; fastest WS lib for Node.js. Zero dependencies. ~300 KB.</p>
+    </div>
+    <div class="card green">
+      <h3>Performance</h3>
+      <p>Handles 50K+ concurrent connections. Use <code>perMessageDeflate: false</code> to reduce CPU usage on high-throughput servers.</p>
+    </div>
+    <div class="card purple">
+      <h3>Alternatives</h3>
+      <p><code>uWebSockets.js</code> for extreme perf (C++ core). <code>Bun.serve()</code> has built-in WS. Deno has native <code>Deno.serve()</code>.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================ -->
+<!-- SLIDE 11 — Socket.IO -->
+<!-- ============================================================ -->
+<section>
+  <div class="slide-hdr"><span class="tag">11</span><h2>Socket.IO</h2></div>
+  <div class="cols cols-2">
+    <div>
+      <h3>Server</h3>
+      <pre><code class="language-javascript">import { Server } from 'socket.io';
+
+const io = new Server(3000, {
+  cors: { origin: 'http://localhost:5173' }
+});
+
+// Namespaces
+const chat = io.of('/chat');
+
+chat.on('connection', (socket) => {
+  // Join a room
+  socket.join('room-42');
+
+  // Listen for events
+  socket.on('chat:message', (msg, callback) => {
+    // Broadcast to room
+    socket.to('room-42').emit('chat:message', {
+      user: socket.data.username,
+      text: msg,
+      ts: Date.now()
+    });
+    callback({ status: 'ok' }); // acknowledgement
+  });
+
+  socket.on('disconnect', (reason) => {
+    console.log(`Left: ${reason}`);
+  });
+});</code></pre>
+    </div>
+    <div>
+      <h3>Client</h3>
+      <pre><code class="language-javascript">import { io } from 'socket.io-client';
+
+const socket = io('http://localhost:3000/chat', {
+  auth: { token: 'jwt-token-here' },
+  reconnection: true,
+  reconnectionDelay: 1000,
+  reconnectionAttempts: 5
+});
+
+socket.on('connect', () => {
+  console.log('Connected:', socket.id);
+});
+
+// Send with acknowledgement
+socket.emit('chat:message', 'Hello!', (res) => {
+  console.log('Server ack:', res.status);
+});
+
+// Receive events
+socket.on('chat:message', (data) => {
+  renderMessage(data);
+});
+
+socket.on('connect_error', (err) => {
+  console.log('Auth error:', err.message);
+});</code></pre>
+    </div>
+  </div>
+  <div class="cols cols-2" style="margin-top:.2em;">
+    <div class="card green">
+      <h3>Key Features</h3>
+      <ul>
+        <li><span class="a">Rooms</span> &amp; <span class="a">Namespaces</span> for logical grouping</li>
+        <li><span class="g">Auto-reconnect</span> with exponential backoff</li>
+        <li><span class="p">Acknowledgements</span> (request-response over WS)</li>
+      </ul>
+    </div>
+    <div class="card amber">
+      <h3>Trade-offs</h3>
+      <ul>
+        <li>Custom protocol on top of WS &mdash; not interoperable</li>
+        <li>Falls back to long-polling (can be a pro or con)</li>
+        <li>Adds ~45 KB (minified+gzipped) to bundle</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================ -->
+<!-- SLIDE 12 — Authentication -->
+<!-- ============================================================ -->
+<section>
+  <div class="slide-hdr"><span class="tag">12</span><h2>Authentication</h2></div>
+  <div class="cols cols-2">
+    <div>
+      <h3>Token in Query String</h3>
+      <pre><code class="language-javascript">// Client
+const ws = new WebSocket(
+  `wss://api.example.com/ws?token=${jwt}`
+);
+
+// Server (Node.js ws)
+wss.on('connection', (ws, req) => {
+  const url = new URL(req.url, 'http://localhost');
+  const token = url.searchParams.get('token');
+  try {
+    const user = jwt.verify(token, SECRET);
+    ws.userId = user.id;
+  } catch (e) {
+    ws.close(4001, 'Invalid token');
+  }
+});</code></pre>
+      <h3>First-Message Auth</h3>
+      <pre><code class="language-javascript">ws.on('connection', (ws) => {
+  ws.isAuthenticated = false;
+  ws.on('message', (data) => {
+    if (!ws.isAuthenticated) {
+      const { token } = JSON.parse(data);
+      if (verifyToken(token)) {
+        ws.isAuthenticated = true;
+        ws.send(JSON.stringify({ type: 'auth_ok' }));
+      } else {
+        ws.close(4001, 'Unauthorized');
+      }
+      return;
+    }
+    handleMessage(ws, data);
+  });
+});</code></pre>
+    </div>
+    <div>
+      <h3>Cookie-Based Auth</h3>
+      <pre><code class="language-javascript">// Cookies are sent during handshake
+// Server reads them from upgrade request
+import cookie from 'cookie';
+
+wss.on('connection', (ws, req) => {
+  const cookies = cookie.parse(
+    req.headers.cookie || ''
+  );
+  const sessionId = cookies['session_id'];
+  const session = await sessionStore
+    .get(sessionId);
+
+  if (!session) {
+    ws.close(4001, 'No valid session');
+    return;
+  }
+  ws.user = session.user;
+});</code></pre>
+      <div class="card red" style="margin-top:.3em;">
+        <h3>Security Considerations</h3>
+        <ul>
+          <li>Query string tokens appear in <span class="r">server logs</span></li>
+          <li>Browser API does <span class="r">not</span> support custom headers</li>
+          <li>Cookies require <span class="a">CSRF protection</span></li>
+          <li>Always use <span class="g">wss://</span> to encrypt tokens in transit</li>
+          <li>Set short expiry on WS-specific tokens</li>
+          <li>Validate origin header on the server</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================ -->
+<!-- SLIDE 13 — Heartbeats & Reconnection -->
+<!-- ============================================================ -->
+<section>
+  <div class="slide-hdr"><span class="tag">13</span><h2>Heartbeats &amp; Reconnection</h2></div>
+  <div class="cols cols-2">
+    <div>
+      <h3>Server-Side Ping/Pong (ws)</h3>
+      <pre><code class="language-javascript">// Server heartbeat interval
+const HEARTBEAT_MS = 30_000;
+
+wss.on('connection', (ws) => {
+  ws.isAlive = true;
+  ws.on('pong', () => { ws.isAlive = true; });
+});
+
+const interval = setInterval(() => {
+  wss.clients.forEach((ws) => {
+    if (!ws.isAlive) {
+      console.log('Terminating dead connection');
+      return ws.terminate();
+    }
+    ws.isAlive = false;
+    ws.ping(); // client auto-responds pong
+  });
+}, HEARTBEAT_MS);
+
+wss.on('close', () => clearInterval(interval));</code></pre>
+    </div>
+    <div>
+      <h3>Client Reconnection with Backoff</h3>
+      <pre><code class="language-javascript">class ReconnectingWebSocket {
+  #url; #ws; #retries = 0;
+  #maxRetries = 10;
+  #baseDelay = 1000;
+
+  constructor(url) {
+    this.#url = url;
+    this.#connect();
+  }
+
+  #connect() {
+    this.#ws = new WebSocket(this.#url);
+
+    this.#ws.onopen = () => {
+      this.#retries = 0; // reset on success
+    };
+
+    this.#ws.onclose = (e) => {
+      if (e.code !== 1000) this.#reconnect();
+    };
+  }
+
+  #reconnect() {
+    if (this.#retries >= this.#maxRetries) return;
+    const delay = this.#baseDelay
+      * Math.pow(2, this.#retries)
+      + Math.random() * 1000; // jitter
+    this.#retries++;
+    setTimeout(() => this.#connect(), delay);
+  }
+
+  send(data) { this.#ws.send(data); }
+}</code></pre>
+    </div>
+  </div>
+  <div class="cols cols-3" style="margin-top:.2em;">
+    <div class="card amber">
+      <h3>Why Heartbeat?</h3>
+      <p>NATs, proxies, and firewalls silently drop idle TCP connections (often after 60&ndash;120s). Ping/pong keeps the connection alive.</p>
+    </div>
+    <div class="card green">
+      <h3>Exponential Backoff</h3>
+      <p>Delays: 1s, 2s, 4s, 8s, 16s... plus random jitter. Prevents thundering herd when server restarts.</p>
+    </div>
+    <div class="card purple">
+      <h3>Application-Level Ping</h3>
+      <p>Browser WS API cannot send protocol pings. Use application-level <code>{"type":"ping"}</code> messages as a fallback.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================ -->
+<!-- SLIDE 14 — Error Handling -->
+<!-- ============================================================ -->
+<section>
+  <div class="slide-hdr"><span class="tag">14</span><h2>Error Handling</h2></div>
+  <div class="cols cols-6040">
+    <div>
+      <h3>WebSocket Close Codes</h3>
+      <table>
+        <thead><tr><th>Code</th><th>Name</th><th>Meaning</th></tr></thead>
+        <tbody>
+          <tr><td><code>1000</code></td><td>Normal</td><td>Graceful close</td></tr>
+          <tr><td><code>1001</code></td><td>Going Away</td><td>Server shutdown / page nav</td></tr>
+          <tr><td><code>1002</code></td><td>Protocol Error</td><td>Malformed frame</td></tr>
+          <tr><td><code>1003</code></td><td>Unsupported</td><td>Unexpected data type</td></tr>
+          <tr><td><code>1006</code></td><td>Abnormal</td><td>No close frame (network drop)</td></tr>
+          <tr><td><code>1008</code></td><td>Policy Violation</td><td>Message violates policy</td></tr>
+          <tr><td><code>1009</code></td><td>Too Large</td><td>Message exceeds size limit</td></tr>
+          <tr><td><code>1011</code></td><td>Server Error</td><td>Unexpected server condition</td></tr>
+          <tr><td><code>4000&ndash;4999</code></td><td>App-defined</td><td>Custom codes for your protocol</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div>
+      <h3>Graceful Error Handling</h3>
+      <pre><code class="language-javascript">ws.onerror = (err) => {
+  // error event has no useful info
+  // in browsers; close follows
+  console.error('WS error');
+};
+
+ws.onclose = (event) => {
+  switch (event.code) {
+    case 1000:
+      break; // normal
+    case 1006:
+      scheduleReconnect(); // lost
+      break;
+    case 4001:
+      refreshToken(); // auth failed
+      break;
+    default:
+      logAndReconnect(event);
+  }
+};</code></pre>
+      <div class="card red" style="margin-top:.3em;">
+        <h3>Common Pitfalls</h3>
+        <ul>
+          <li>Browser <code>onerror</code> event gives <span class="r">no details</span></li>
+          <li>Code <code>1006</code> = connection lost, <span class="r">not a clean close</span></li>
+          <li>Always check <code>readyState</code> before <code>send()</code></li>
+          <li>Handle <code>bufferedAmount</code> to prevent memory leaks</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================ -->
+<!-- SLIDE 15 — Scaling WebSockets -->
+<!-- ============================================================ -->
+<section>
+  <div class="slide-hdr"><span class="tag">15</span><h2>Scaling WebSockets</h2></div>
+  <svg class="diagram" viewBox="0 0 700 180" width="700" height="180">
+    <!-- Clients -->
+    <rect x="10" y="10" width="80" height="30" rx="4" fill="var(--bg2)" stroke="var(--amber)"/>
+    <text x="50" y="30" fill="var(--amber)" font-family="JetBrains Mono" font-size="9" text-anchor="middle">Clients</text>
+    <!-- Load Balancer -->
+    <rect x="150" y="10" width="100" height="30" rx="4" fill="var(--bg2)" stroke="var(--green)"/>
+    <text x="200" y="30" fill="var(--green)" font-family="JetBrains Mono" font-size="9" text-anchor="middle">Load Balancer</text>
+    <!-- WS Servers -->
+    <rect x="310" y="0" width="80" height="26" rx="4" fill="var(--bg2)" stroke="var(--blue)"/>
+    <text x="350" y="17" fill="var(--blue)" font-family="JetBrains Mono" font-size="8" text-anchor="middle">WS Node 1</text>
+    <rect x="310" y="32" width="80" height="26" rx="4" fill="var(--bg2)" stroke="var(--blue)"/>
+    <text x="350" y="49" fill="var(--blue)" font-family="JetBrains Mono" font-size="8" text-anchor="middle">WS Node 2</text>
+    <rect x="310" y="64" width="80" height="26" rx="4" fill="var(--bg2)" stroke="var(--blue)"/>
+    <text x="350" y="81" fill="var(--blue)" font-family="JetBrains Mono" font-size="8" text-anchor="middle">WS Node 3</text>
+    <!-- Redis -->
+    <rect x="460" y="20" width="90" height="50" rx="4" fill="var(--bg2)" stroke="var(--red)"/>
+    <text x="505" y="42" fill="var(--red)" font-family="JetBrains Mono" font-size="9" text-anchor="middle">Redis</text>
+    <text x="505" y="56" fill="var(--red)" font-family="JetBrains Mono" font-size="8" text-anchor="middle">Pub/Sub</text>
+    <!-- Arrows -->
+    <line x1="90" y1="25" x2="148" y2="25" stroke="var(--amber)" stroke-width="1.5" marker-end="url(#arr4)"/>
+    <line x1="250" y1="15" x2="308" y2="13" stroke="var(--green)" stroke-width="1"/>
+    <line x1="250" y1="25" x2="308" y2="45" stroke="var(--green)" stroke-width="1"/>
+    <line x1="250" y1="35" x2="308" y2="77" stroke="var(--green)" stroke-width="1"/>
+    <line x1="390" y1="13" x2="458" y2="35" stroke="var(--blue)" stroke-width="1"/>
+    <line x1="390" y1="45" x2="458" y2="45" stroke="var(--blue)" stroke-width="1"/>
+    <line x1="390" y1="77" x2="458" y2="55" stroke="var(--blue)" stroke-width="1"/>
+    <!-- Flow label -->
+    <text x="350" y="115" fill="var(--muted)" font-family="DM Sans" font-size="10" text-anchor="middle">All nodes publish/subscribe to Redis &mdash; messages reach every connected client</text>
+  </svg>
+  <div class="cols cols-3" style="margin-top:.15em;">
+    <div class="card amber">
+      <h3>Sticky Sessions</h3>
+      <ul>
+        <li>WS connections are stateful &mdash; must stay on same node</li>
+        <li>Use IP-hash or cookie-based routing</li>
+        <li>Required for Socket.IO if using long-polling fallback</li>
+        <li>Limits even distribution under churn</li>
+      </ul>
+    </div>
+    <div class="card red">
+      <h3>Redis Pub/Sub</h3>
+      <pre><code class="language-javascript">import Redis from 'ioredis';
+const pub = new Redis();
+const sub = new Redis();
+
+sub.subscribe('chat');
+sub.on('message', (ch, msg) => {
+  // broadcast to local clients
+  localClients.forEach(ws =>
+    ws.send(msg));
+});
+
+// When a client sends a msg:
+pub.publish('chat', data);</code></pre>
+    </div>
+    <div class="card blue">
+      <h3>Capacity Planning</h3>
+      <ul>
+        <li>Each connection ~10&ndash;40 KB memory</li>
+        <li>Linux: set <code>ulimit -n</code> &gt; 100K</li>
+        <li>Tune <code>net.core.somaxconn</code></li>
+        <li>Single Node.js process: ~50K&ndash;100K connections</li>
+        <li>Use <code>cluster</code> or PM2 for multi-core</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================ -->
+<!-- SLIDE 16 — Load Balancing -->
+<!-- ============================================================ -->
+<section>
+  <div class="slide-hdr"><span class="tag">16</span><h2>Load Balancing</h2></div>
+  <div class="cols cols-2">
+    <div>
+      <h3>Nginx Configuration</h3>
+      <pre><code class="language-nginx">upstream websocket_backend {
+    # Use ip_hash for sticky sessions
+    ip_hash;
+    server 10.0.1.1:8080;
+    server 10.0.1.2:8080;
+    server 10.0.1.3:8080;
+}
+
+server {
+    listen 443 ssl;
+    server_name ws.example.com;
+
+    ssl_certificate     /etc/ssl/cert.pem;
+    ssl_certificate_key /etc/ssl/key.pem;
+
+    location /ws {
+        proxy_pass http://websocket_backend;
+        proxy_http_version 1.1;
+
+        # Critical: forward Upgrade headers
+        proxy_set_header Upgrade $http_upgrade;
+        proxy_set_header Connection "upgrade";
+        proxy_set_header Host $host;
+
+        # Timeouts for idle connections
+        proxy_read_timeout 86400s;
+        proxy_send_timeout 86400s;
+
+        # Forward real IP
+        proxy_set_header X-Real-IP
+          $remote_addr;
+        proxy_set_header X-Forwarded-For
+          $proxy_add_x_forwarded_for;
+    }
+}</code></pre>
+    </div>
+    <div>
+      <div class="card red" style="margin-bottom:.35em;">
+        <h3>Common Proxy Pitfalls</h3>
+        <ul>
+          <li>Default <code>proxy_read_timeout</code> is <span class="r">60s</span> &mdash; kills idle WS connections</li>
+          <li>Missing <code>proxy_http_version 1.1</code> blocks upgrades</li>
+          <li>Missing <code>Connection "upgrade"</code> header = 400 errors</li>
+          <li>HTTP/2 backend doesn't support WS upgrade natively</li>
+        </ul>
+      </div>
+      <div class="card green" style="margin-bottom:.35em;">
+        <h3>HAProxy Config</h3>
+        <pre><code class="language-haproxy">frontend ws_front
+    bind *:443 ssl crt /etc/ssl/cert.pem
+    acl is_ws hdr(Upgrade) -i websocket
+    use_backend ws_back if is_ws
+
+backend ws_back
+    balance source  # sticky
+    timeout tunnel 86400s
+    server ws1 10.0.1.1:8080 check
+    server ws2 10.0.1.2:8080 check</code></pre>
+      </div>
+      <div class="card purple">
+        <h3>Cloud Load Balancers</h3>
+        <ul>
+          <li><span class="a">AWS ALB</span>: native WS support, sticky via cookies</li>
+          <li><span class="g">GCP</span>: use TCP load balancer or backend with WS</li>
+          <li><span class="b">Cloudflare</span>: WS pass-through, 100s idle timeout</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================ -->
+<!-- SLIDE 17 — Security -->
+<!-- ============================================================ -->
+<section>
+  <div class="slide-hdr"><span class="tag">17</span><h2>Security</h2></div>
+  <div class="cols cols-2">
+    <div>
+      <div class="card red" style="margin-bottom:.35em;">
+        <h3>Threat Model</h3>
+        <ul>
+          <li><span class="r">Cross-Site WebSocket Hijacking</span> &mdash; malicious page opens WS to your server using the user's cookies</li>
+          <li><span class="r">Denial of Service</span> &mdash; opening thousands of connections, sending huge frames</li>
+          <li><span class="r">Data Injection</span> &mdash; malformed messages, XSS via echoed content</li>
+          <li><span class="r">Man-in-the-Middle</span> &mdash; eavesdropping on ws:// traffic</li>
+        </ul>
+      </div>
+      <h3>Origin Checking</h3>
+      <pre><code class="language-javascript">wss.on('headers', (headers, req) => {
+  const origin = req.headers.origin;
+  const allowed = [
+    'https://example.com',
+    'https://app.example.com'
+  ];
+  if (!allowed.includes(origin)) {
+    req.destroy(); // reject connection
+  }
+});</code></pre>
+    </div>
+    <div>
+      <h3>Rate Limiting</h3>
+      <pre><code class="language-javascript">const rateMap = new Map();
+
+ws.on('message', (data) => {
+  const now = Date.now();
+  const history = rateMap.get(ws) || [];
+
+  // Remove msgs older than 1 minute
+  const recent = history.filter(
+    t => now - t < 60_000
+  );
+  recent.push(now);
+  rateMap.set(ws, recent);
+
+  if (recent.length > 100) { // 100/min
+    ws.close(4008, 'Rate limit exceeded');
+    return;
+  }
+  handleMessage(ws, data);
+});</code></pre>
+      <div class="card green" style="margin-top:.3em;">
+        <h3>Security Checklist</h3>
+        <ul>
+          <li>Always use <span class="g">wss://</span> in production</li>
+          <li>Validate <code>Origin</code> header on server</li>
+          <li>Authenticate during or immediately after handshake</li>
+          <li>Set <code>maxPayload</code> on server (<code>ws</code>: default 100 MB!)</li>
+          <li>Rate limit messages per connection</li>
+          <li>Sanitize all incoming data before echoing</li>
+          <li>Implement connection limits per IP</li>
+          <li>Use CSP <code>connect-src</code> directive</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================ -->
+<!-- SLIDE 18 — Testing WebSockets -->
+<!-- ============================================================ -->
+<section>
+  <div class="slide-hdr"><span class="tag">18</span><h2>Testing WebSockets</h2></div>
+  <div class="cols cols-2">
+    <div>
+      <h3>Integration Test (Jest + ws)</h3>
+      <pre><code class="language-javascript">import { WebSocketServer } from 'ws';
+import WebSocket from 'ws';
+
+describe('Chat Server', () => {
+  let wss, serverUrl;
+
+  beforeAll((done) => {
+    wss = new WebSocketServer({ port: 0 });
+    setupHandlers(wss);
+    const port = wss.address().port;
+    serverUrl = `ws://localhost:${port}`;
+    done();
+  });
+
+  afterAll(() => wss.close());
+
+  test('echoes messages', (done) => {
+    const ws = new WebSocket(serverUrl);
+    ws.on('open', () => {
+      ws.send('hello');
+    });
+    ws.on('message', (data) => {
+      expect(data.toString())
+        .toBe('Echo: hello');
+      ws.close();
+      done();
+    });
+  });
+
+  test('rejects bad auth', (done) => {
+    const ws = new WebSocket(
+      `${serverUrl}?token=invalid`
+    );
+    ws.on('close', (code) => {
+      expect(code).toBe(4001);
+      done();
+    });
+  });
+});</code></pre>
+    </div>
+    <div>
+      <h3>Load Testing with k6</h3>
+      <pre><code class="language-javascript">// k6 script: ws_load.js
+import ws from 'k6/ws';
+import { check } from 'k6';
+
+export const options = {
+  stages: [
+    { duration: '30s', target: 1000 },
+    { duration: '1m',  target: 1000 },
+    { duration: '10s', target: 0 },
+  ],
+};
+
+export default function () {
+  const url = 'wss://api.example.com/ws';
+  const res = ws.connect(url, {}, (socket) => {
+    socket.on('open', () => {
+      socket.send(JSON.stringify({
+        type: 'ping'
+      }));
+    });
+    socket.on('message', (msg) => {
+      check(msg, {
+        'is pong': (m) =>
+          JSON.parse(m).type === 'pong',
+      });
+    });
+    socket.setTimeout(() => {
+      socket.close();
+    }, 5000);
+  });
+  check(res, { 'status 101': (r) =>
+    r && r.status === 101 });
+}</code></pre>
+      <div class="card amber" style="margin-top:.3em;">
+        <h3>Testing Tools</h3>
+        <ul>
+          <li><span class="a">wscat</span> &mdash; CLI WebSocket client for manual testing</li>
+          <li><span class="g">Postman</span> &mdash; WS tab for interactive testing</li>
+          <li><span class="b">k6</span> &mdash; load testing with WS protocol support</li>
+          <li><span class="p">Artillery</span> &mdash; WS engine for load scenarios</li>
+          <li><span class="a">Wireshark</span> &mdash; packet-level WS frame inspection</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================ -->
+<!-- SLIDE 19 — Alternatives Compared -->
+<!-- ============================================================ -->
+<section>
+  <div class="slide-hdr"><span class="tag">19</span><h2>Alternatives Compared</h2></div>
+  <table>
+    <thead>
+      <tr><th>Technology</th><th>Direction</th><th>Transport</th><th>Binary</th><th>Reconnect</th><th>Best For</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><span class="a">WebSocket</span></td><td>Full-duplex</td><td>TCP</td><td>Yes</td><td>Manual</td><td>Chat, gaming, collaboration</td></tr>
+      <tr><td><span class="g">SSE</span></td><td>Server &rarr; Client</td><td>HTTP/1.1</td><td>No (text)</td><td>Built-in</td><td>Live feeds, notifications</td></tr>
+      <tr><td><span class="p">Long Polling</span></td><td>Simulated push</td><td>HTTP</td><td>Yes</td><td>Built-in</td><td>Legacy fallback</td></tr>
+      <tr><td><span class="b">HTTP/2 Push</span></td><td>Server &rarr; Client</td><td>HTTP/2</td><td>Yes</td><td>N/A</td><td>Resource preloading (deprecated)</td></tr>
+      <tr><td><span class="r">WebTransport</span></td><td>Full-duplex</td><td>QUIC/HTTP3</td><td>Yes</td><td>Built-in</td><td>Low-latency, unreliable streams</td></tr>
+    </tbody>
+  </table>
+  <div class="cols cols-3" style="margin-top:.3em;">
+    <div class="card green">
+      <h3>Server-Sent Events (SSE)</h3>
+      <pre><code class="language-javascript">// Server (Express)
+app.get('/events', (req, res) => {
+  res.setHeader('Content-Type',
+    'text/event-stream');
+  res.setHeader('Cache-Control',
+    'no-cache');
+  const id = setInterval(() => {
+    res.write(
+      `data: ${JSON.stringify({
+        time: Date.now()
+      })}\n\n`
+    );
+  }, 1000);
+  req.on('close', () =>
+    clearInterval(id));
+});</code></pre>
+    </div>
+    <div class="card blue">
+      <h3>WebTransport (Emerging)</h3>
+      <pre><code class="language-javascript">const transport =
+  new WebTransport(
+    'https://example.com/wt'
+  );
+await transport.ready;
+
+// Bidirectional stream
+const stream = await transport
+  .createBidirectionalStream();
+const writer = stream.writable
+  .getWriter();
+await writer.write(
+  new Uint8Array([1, 2, 3])
+);</code></pre>
+    </div>
+    <div class="card purple">
+      <h3>Decision Guide</h3>
+      <ul>
+        <li>Need <span class="a">bidirectional</span>? &rarr; WebSocket</li>
+        <li>Server-only push + <span class="g">auto-reconnect</span>? &rarr; SSE</li>
+        <li>Need <span class="r">unreliable/unordered</span> streams? &rarr; WebTransport</li>
+        <li>Simple, broad <span class="b">compatibility</span>? &rarr; SSE or WebSocket</li>
+        <li><span class="p">Legacy</span> browser support? &rarr; Long Polling</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================ -->
+<!-- SLIDE 20 — Summary & Next Steps -->
+<!-- ============================================================ -->
+<section>
+  <div class="slide-hdr"><span class="tag">20</span><h2>Summary &amp; Next Steps</h2></div>
+  <div class="cols cols-2">
+    <div>
+      <div class="card amber" style="margin-bottom:.35em;">
+        <h3>Key Takeaways</h3>
+        <ul>
+          <li>WebSockets provide <span class="a">persistent, full-duplex</span> communication over a single TCP connection</li>
+          <li>The protocol starts with an HTTP <span class="g">Upgrade handshake</span> then switches to a lightweight frame-based protocol</li>
+          <li><span class="b">2&ndash;14 byte</span> frame overhead vs ~800 byte HTTP headers</li>
+          <li>Native browser API with 4 events: <code>open</code>, <code>message</code>, <code>close</code>, <code>error</code></li>
+          <li>Libraries like <span class="p">Socket.IO</span> add rooms, namespaces, and auto-reconnect</li>
+          <li>Scale with <span class="r">Redis Pub/Sub</span> + sticky sessions + proper load balancer config</li>
+        </ul>
+      </div>
+      <div class="card green">
+        <h3>Production Checklist</h3>
+        <ul>
+          <li>Always use <span class="g">wss://</span> (TLS)</li>
+          <li>Implement heartbeats (ping/pong)</li>
+          <li>Add exponential backoff reconnection</li>
+          <li>Validate origin &amp; authenticate early</li>
+          <li>Set maxPayload &amp; rate limits</li>
+          <li>Monitor connection counts &amp; memory</li>
+          <li>Configure proxy timeouts (&gt; 24h)</li>
+        </ul>
+      </div>
+    </div>
+    <div>
+      <div class="card blue" style="margin-bottom:.35em;">
+        <h3>Next Steps</h3>
+        <ul>
+          <li>Build a real-time chat app with <code>ws</code> or Socket.IO</li>
+          <li>Implement a collaborative editor (OT/CRDT + WS)</li>
+          <li>Experiment with binary protocols (Protocol Buffers over WS)</li>
+          <li>Try WebTransport for next-gen real-time apps</li>
+          <li>Load test with k6 to find your server's connection limits</li>
+          <li>Explore GraphQL subscriptions over WebSocket</li>
+        </ul>
+      </div>
+      <div class="card purple">
+        <h3>Resources</h3>
+        <ul>
+          <li><span class="a">RFC 6455</span> &mdash; The WebSocket Protocol</li>
+          <li><span class="g">MDN</span> &mdash; WebSocket API reference</li>
+          <li><span class="b">ws</span> &mdash; github.com/websockets/ws</li>
+          <li><span class="p">Socket.IO</span> &mdash; socket.io/docs</li>
+          <li><span class="a">WebTransport</span> &mdash; W3C specification</li>
+          <li><span class="g">k6</span> &mdash; k6.io/docs/using-k6/protocols/websockets</li>
+        </ul>
+      </div>
+      <div style="margin-top:.4em; text-align:center;">
+        <span class="pill amber">RFC 6455</span>
+        <span class="pill green">ws://</span>
+        <span class="pill purple">Socket.IO</span>
+        <span class="pill blue">wss://</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+</div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/reveal.js/4.6.1/reveal.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/reveal.js/4.6.1/plugin/highlight/highlight.min.js"></script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/reveal.js/4.6.1/plugin/highlight/monokai.min.css">
+<script>
+Reveal.initialize({
+  hash: true,
+  transition: 'fade',
+  transitionSpeed: 'fast',
+  controls: true,
+  progress: true,
+  center: false,
+  width: 1100,
+  height: 900,
+  margin: 0.01,
+  plugins: [RevealHighlight],
+  highlight: { theme: 'monokai' }
+});
+</script>
+<script>
+(function(){
+  var h = Reveal.getConfig().height || 900;
+  var m = Reveal.getConfig().margin || 0.02;
+  var maxH = Math.floor(h * (1 - 2 * m)) + 'px';
+  function fixSlides(){
+    document.querySelectorAll('.reveal .slides>section,.reveal .slides>section>section').forEach(function(s){
+      s.style.display = 'block';
+      s.style.maxHeight = maxH;
+    });
+  }
+  Reveal.on('ready', fixSlides);
+  Reveal.on('slidechanged', fixSlides);
+})();
+</script>
+</body>
+</html>
